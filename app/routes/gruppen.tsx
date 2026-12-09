@@ -47,6 +47,8 @@ type Menue = {
   dessert: string
   /** Precio por persona, como en el cartel impreso. */
   preis: number
+  /** Foto del menú, para que se vea qué se come (09/12/2026). */
+  bild: string
 }
 
 const menues: Menue[] = [
@@ -58,6 +60,7 @@ const menues: Menue[] = [
     ],
     dessert: "Hausgemachter American Brownie mit Vanilleglace und Schlagrahm",
     preis: 51,
+    bild: "/gruppen/fajitas.webp",
   },
   {
     titel: "Quesadilla Festival",
@@ -67,6 +70,7 @@ const menues: Menue[] = [
     ],
     dessert: "Hausgemachter American Brownie mit Vanilleglace und Schlagrahm",
     preis: 43,
+    bild: "/gruppen/quesadillas.webp",
   },
   {
     titel: "Tex-Mex Menü",
@@ -76,6 +80,7 @@ const menues: Menue[] = [
     ],
     dessert: "Hausgemachte Tarta de la Casa mit Schlagrahm",
     preis: 61,
+    bild: "/gruppen/texmex.webp",
   },
 ]
 
@@ -236,7 +241,18 @@ export default function Gruppen() {
                   {menue.titel}
                 </h2>
 
-                <div className="mt-4 space-y-1.5">
+                {/* La foto, como una foto pegada en el papel: marco blanco y sombra. */}
+                <figure className="mt-5 rounded-md bg-white p-1.5 sm:p-2 shadow-[0_8px_22px_rgba(59,42,28,0.28)] rotate-[-0.6deg]">
+                  <img
+                    src={menue.bild}
+                    alt={menue.titel}
+                    loading="lazy"
+                    decoding="async"
+                    className="block w-full aspect-[16/10] object-cover rounded-sm"
+                  />
+                </figure>
+
+                <div className="mt-5 space-y-1.5">
                   {menue.gaenge.map((gang) => (
                     <p key={gang} className="text-[15px] sm:text-[17px] leading-relaxed">
                       {gang}
