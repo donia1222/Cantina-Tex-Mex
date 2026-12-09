@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 import "./reserva.css"
 import ConfirmationModal from "./ConfirmationModal"
 import PreviousReservationsModal from "./PreviousReservationsModal"
-import { CalendarDays, AlertCircle, History, ChevronLeft, ChevronRight } from "lucide-react"
+import { CalendarDays, AlertCircle, History, ChevronLeft, ChevronRight, CalendarX } from "lucide-react"
 
 interface BlockedDates {
   [date: string]: string[]
@@ -79,12 +79,36 @@ const TAGE_KURZ = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"]
 const MONATE = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."]
 const TAGE_IM_STREIFEN = 35
 
-// Betriebsferien / vacaciones: 21.07 - 11.08.2026 (el 12.08 abre normal) — igual que antes
-const enFerien = (date: Date) => {
-  const start = new Date(2026, 6, 21, 0, 0, 0)
-  const end = new Date(2026, 7, 11, 23, 59, 59)
-  return date >= start && date <= end
-}
+// Betriebsferien / vacaciones. Verano: 21.07 - 11.08.2026 (el 12.08 abre normal).
+// Navidad (09/12/2026): 20.12.2026 - 02.01.2027, ambos incluidos.
+const FERIEN: { von: Date; bis: Date }[] = [
+  { von: new Date(2026, 6, 21, 0, 0, 0), bis: new Date(2026, 7, 11, 23, 59, 59) },
+  { von: new Date(2026, 11, 20, 0, 0, 0), bis: new Date(2027, 0, 2, 23, 59, 59) },
+]
+const enFerien = (date: Date) => FERIEN.some((f) => date >= f.von && date <= f.bis)
+
+// Aviso de las vacaciones de Navidad al abrir la página de reservas. Sale hasta
+// que se acaban (después del 02.01.2027 ya no aparece, no hace falta quitarlo).
+const WINTERFERIEN_BIS = new Date(2027, 0, 2, 23, 59, 59)
+
+const FerienModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
+  <div className="ct-overlay" role="dialog" aria-modal="true" onClick={onClose}>
+    <div className="ct-dialog" onClick={(e) => e.stopPropagation()}>
+      <div className="ct-dialog__icon"><CalendarX /></div>
+      <h3>Betriebsferien</h3>
+      <p>
+        Vom <b>20. Dezember 2026</b> bis und mit <b>2. Januar 2027</b> bleibt die Cantina
+        wegen Betriebsferien geschlossen.
+      </p>
+      <p>Wir wünschen Ihnen frohe Festtage und einen guten Rutsch ins neue Jahr!</p>
+      <div className="ct-dialog__knoepfe">
+        <button type="button" className="ct-btn ct-btn--rot" onClick={onClose}>
+          Verstanden
+        </button>
+      </div>
+    </div>
+  </div>
+)
 
 const mismoDia = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
@@ -171,6 +195,11 @@ const ReservationForm: React.FC = () => {
 
   // Estado para el modal de error
   const [showErrorModal, setShowErrorModal] = useState(false)
+  // Se decide en el navegador (no en el servidor) para que la fecha sea la de hoy de verdad.
+  const [showFerien, setShowFerien] = useState(false)
+  useEffect(() => {
+    if (new Date() <= WINTERFERIEN_BIS) setShowFerien(true)
+  }, [])
   const [errorMessage, setErrorMessage] = useState("")
 
   // Estados para los campos del formulario
@@ -674,6 +703,8 @@ const ReservationForm: React.FC = () => {
       {showModal && reservationDetails && (
         <ConfirmationModal details={reservationDetails} onClose={() => setShowModal(false)} />
       )}
+
+      {showFerien && <FerienModal onClose={() => setShowFerien(false)} />}
 
       {/* Modal de error para horarios completos */}
       {showErrorModal && (
